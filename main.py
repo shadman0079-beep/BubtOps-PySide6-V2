@@ -1515,8 +1515,10 @@ class AssetBackend(QObject):
                 if "asset_id" not in maintenance_columns:
                     return []
 
+                id_select = f'm."{id_col}"' if id_col else "m.rowid"
                 rows = connection.execute(f"""
                     SELECT
+                        {id_select} AS maintenance_id,
                         m.asset_id AS asset_id,
                         {date_sql} AS maintenance_date,
                         {description_sql} AS description,
@@ -1529,7 +1531,7 @@ class AssetBackend(QObject):
                     FROM maintenance_records m
                     LEFT JOIN assets a ON a.asset_id = m.asset_id
                     {location_join}
-                    ORDER BY {id_order}
+                    ORDER BY {date_sql} DESC, {id_order}
                 """).fetchall()
 
                 return [dict(row) for row in rows]
@@ -1667,8 +1669,11 @@ class AssetBackend(QObject):
                 )
                 cursor = connection.execute(sql, list(values.values()))
                 new_id = int(cursor.lastrowid or 0)
+                status_changed = self.sync_asset_status(connection, asset_id)
 
             self.maintenanceChanged.emit()
+            if status_changed:
+                self.assetsChanged.emit()
 
             return {
                 "success": True,
@@ -1683,6 +1688,166 @@ class AssetBackend(QObject):
             }
         except Exception as error:
             print("Maintenance record save error:", error)
+            return {"success": False, "message": str(error)}
+
+    # --------------------------------------------------------
+    # MAINTENANCE: ASSET STATUS SYNC, EDIT AND DELETE
+    # --------------------------------------------------------
+
+    def sync_asset_status(self, connection, asset_id):
+        """Keep an asset's status in step with its maintenance records.
+
+        Rules (Out of Service is never changed unless work is In Progress):
+          - any record In Progress  -> Under Maintenance
+          - else any record Pending -> Needs Maintenance
+                                       (only from In Service / Under Maintenance)
+          - else (nothing open)     -> In Service
+                                       (only from Under / Needs Maintenance)
+        The asset condition is not changed. Returns True if the status changed.
+        """
+        asset = connection.execute(
+            "SELECT asset_code, asset_name, status FROM assets WHERE asset_id = ?",
+            (asset_id,)
+        ).fetchone()
+        if not asset:
+            return False
+
+        current = asset["status"]
+        counts = connection.execute(
+            """
+            SELECT
+                SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END)
+            FROM maintenance_records WHERE asset_id = ?
+            """,
+            (asset_id,)
+        ).fetchone()
+        in_progress = counts[0] or 0
+        pending = counts[1] or 0
+
+        new_status = current
+        if in_progress:
+            new_status = "Under Maintenance"
+        elif pending:
+            if current in ("In Service", "Under Maintenance"):
+                new_status = "Needs Maintenance"
+        elif current in ("Under Maintenance", "Needs Maintenance"):
+            new_status = "In Service"
+
+        if new_status == current:
+            return False
+
+        connection.execute(
+            "UPDATE assets SET status = ? WHERE asset_id = ?",
+            (new_status, asset_id)
+        )
+        connection.execute(
+            """
+            INSERT INTO asset_history (
+                asset_id, asset_code, asset_name, action_type,
+                previous_info, updated_info, performed_by, action_time
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                asset_id, asset["asset_code"], asset["asset_name"], "Updated",
+                json.dumps({"status": current}, ensure_ascii=False),
+                json.dumps({"status": new_status}, ensure_ascii=False),
+                "System (maintenance)",
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            )
+        )
+        return True
+
+    @Slot("QVariantMap", result="QVariantMap")
+    def updateMaintenanceRecord(self, data):
+        """Edit an existing maintenance record."""
+        try:
+            maintenance_id = int(data.get("maintenance_id") or 0)
+            asset_id = int(data.get("asset_id") or 0)
+            maintenance_date = str(data.get("maintenance_date", "")).strip()
+            description = str(data.get("description", "")).strip()
+            status = str(data.get("status", "")).strip()
+
+            try:
+                cost = float(str(data.get("cost", "0")).replace(",", "").strip() or 0)
+            except (TypeError, ValueError):
+                return {"success": False, "message": "Enter a valid maintenance cost."}
+
+            if maintenance_id <= 0:
+                return {"success": False, "message": "No maintenance record selected."}
+            if asset_id <= 0:
+                return {"success": False, "message": "Select an asset first."}
+            if not description:
+                return {"success": False, "message": "Enter a description of the maintenance work."}
+            if cost < 0:
+                return {"success": False, "message": "Maintenance cost cannot be negative."}
+            try:
+                datetime.strptime(maintenance_date, "%Y-%m-%d")
+            except ValueError:
+                return {"success": False, "message": "Use YYYY-MM-DD for the maintenance date."}
+            if status not in {"Pending", "In Progress", "Completed"}:
+                return {"success": False, "message": "Choose a valid maintenance status."}
+
+            with self.connect_database() as connection:
+                existing = connection.execute(
+                    "SELECT asset_id FROM maintenance_records WHERE maintenance_id = ?",
+                    (maintenance_id,)
+                ).fetchone()
+                if not existing:
+                    return {"success": False, "message": "This maintenance record no longer exists."}
+                if not connection.execute(
+                    "SELECT 1 FROM assets WHERE asset_id = ?", (asset_id,)
+                ).fetchone():
+                    return {"success": False, "message": "The selected asset no longer exists."}
+
+                old_asset_id = int(existing["asset_id"])
+                connection.execute(
+                    """
+                    UPDATE maintenance_records
+                    SET asset_id = ?, maintenance_date = ?, description = ?,
+                        cost = ?, status = ?
+                    WHERE maintenance_id = ?
+                    """,
+                    (asset_id, maintenance_date, description, cost, status, maintenance_id)
+                )
+                changed = self.sync_asset_status(connection, asset_id)
+                if old_asset_id != asset_id:
+                    changed = self.sync_asset_status(connection, old_asset_id) or changed
+
+            self.maintenanceChanged.emit()
+            if changed:
+                self.assetsChanged.emit()
+            return {"success": True, "message": "Maintenance record updated."}
+
+        except Exception as error:
+            print("Maintenance record update error:", error)
+            return {"success": False, "message": str(error)}
+
+    @Slot(int, result="QVariantMap")
+    def deleteMaintenanceRecord(self, maintenance_id):
+        """Delete one maintenance record and refresh the asset's status."""
+        try:
+            with self.connect_database() as connection:
+                existing = connection.execute(
+                    "SELECT asset_id FROM maintenance_records WHERE maintenance_id = ?",
+                    (maintenance_id,)
+                ).fetchone()
+                if not existing:
+                    return {"success": False, "message": "This maintenance record no longer exists."}
+
+                connection.execute(
+                    "DELETE FROM maintenance_records WHERE maintenance_id = ?",
+                    (maintenance_id,)
+                )
+                changed = self.sync_asset_status(connection, int(existing["asset_id"]))
+
+            self.maintenanceChanged.emit()
+            if changed:
+                self.assetsChanged.emit()
+            return {"success": True, "message": "Maintenance record deleted."}
+
+        except Exception as error:
+            print("Maintenance record delete error:", error)
             return {"success": False, "message": str(error)}
 
     # --------------------------------------------------------

@@ -12,6 +12,9 @@ Item {
     property var assetOptions: []
     property string noticeText: ""
     property bool noticeIsError: false
+    property int editingId: 0
+    property var pendingDelete: null
+    property bool deleting: false
 
     signal backRequested()
 
@@ -37,6 +40,8 @@ Item {
         if (!backend)
             return
         try {
+            var keepAssetId = (assetPicker.currentIndex >= 0 && assetPicker.currentIndex < assetOptions.length)
+                              ? assetOptions[assetPicker.currentIndex].asset_id : -1
             assets = backend.getAssets("", "", "", "") || []
             records = backend.getMaintenanceRecords() || []
             var options = []
@@ -49,7 +54,13 @@ Item {
                 })
             }
             assetOptions = options
-            if (assetPicker.currentIndex < 0 && assetOptions.length > 0)
+            var restored = -1
+            for (var j = 0; j < options.length; j++) {
+                if (options[j].asset_id === keepAssetId) { restored = j; break }
+            }
+            if (restored >= 0)
+                assetPicker.currentIndex = restored
+            else if (assetOptions.length > 0)
                 assetPicker.currentIndex = 0
         } catch (error) {
             noticeText = "Could not load maintenance data: " + error
@@ -86,25 +97,81 @@ Item {
         }
 
         var selected = assetOptions[assetPicker.currentIndex]
-        var result = backend.saveMaintenanceRecord({
+        var payload = {
             asset_id: Number(selected.asset_id),
             maintenance_date: dateField.text.trim(),
             description: descriptionField.text.trim(),
             cost: cost,
             status: statusPicker.currentText
-        })
+        }
+        var result
+        if (editingId > 0) {
+            payload.maintenance_id = editingId
+            result = backend.updateMaintenanceRecord(payload)
+        } else {
+            result = backend.saveMaintenanceRecord(payload)
+        }
 
         if (result && result.success) {
-            noticeText = result.message || "Maintenance record saved."
+            var message = result.message || "Maintenance record saved."
+            clearForm()
+            noticeText = message
             noticeIsError = false
-            descriptionField.text = ""
-            costField.text = "0"
             refreshData()
         } else {
             noticeText = result && result.message
                         ? result.message : "Could not save maintenance record."
             noticeIsError = true
         }
+    }
+
+    function todayText() {
+        var d = new Date()
+        var month = d.getMonth() + 1
+        var day = d.getDate()
+        return d.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day
+    }
+
+    function clearForm() {
+        editingId = 0
+        descriptionField.text = ""
+        costField.text = "0"
+        dateField.text = todayText()
+        statusPicker.currentIndex = 0
+        noticeText = ""
+    }
+
+    function startEdit(record) {
+        editingId = Number(record.maintenance_id)
+        for (var i = 0; i < assetOptions.length; i++) {
+            if (assetOptions[i].asset_id === Number(record.asset_id)) {
+                assetPicker.currentIndex = i
+                break
+            }
+        }
+        dateField.text = String(record.maintenance_date || "").substring(0, 10)
+        descriptionField.text = String(record.description || "")
+        costField.text = String(Number(record.cost || 0))
+        var statusIndex = ["Completed", "In Progress", "Pending"].indexOf(String(record.status))
+        statusPicker.currentIndex = statusIndex >= 0 ? statusIndex : 0
+        noticeText = ""
+    }
+
+    function confirmDelete() {
+        if (!pendingDelete || !backend)
+            return
+        var result = backend.deleteMaintenanceRecord(Number(pendingDelete.maintenance_id))
+        if (result && result.success) {
+            if (editingId === Number(pendingDelete.maintenance_id))
+                clearForm()
+            noticeText = result.message || "Maintenance record deleted."
+            noticeIsError = false
+            refreshData()
+        } else {
+            noticeText = result && result.message ? result.message : "Could not delete the record."
+            noticeIsError = true
+        }
+        pendingDelete = null
     }
 
     function statusColor(status) {
@@ -132,6 +199,7 @@ Item {
         // PAGE HEADER
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             Layout.preferredHeight: 65
             spacing: 12
 
@@ -177,7 +245,9 @@ Item {
         // SUMMARY STRIP
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             Layout.preferredHeight: 85
+            Layout.maximumHeight: 85
             spacing: 12
 
             GlassPanel {
@@ -229,13 +299,13 @@ Item {
                     spacing: 10
 
                     Text {
-                        text: assetBackend.translateText("Register maintenance", assetBackend.language)
+                        text: page.editingId > 0 ? "Edit maintenance record" : assetBackend.translateText("Register maintenance", assetBackend.language)
                         color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
                         font.pixelSize: 18 * assetBackend.fontScale
                         font.weight: Font.DemiBold
                     }
                     Text {
-                        text: assetBackend.translateText("Record the actual work and amount spent.", assetBackend.language)
+                        text: page.editingId > 0 ? "Change the details below, then update the record." : assetBackend.translateText("Record the actual work and amount spent.", assetBackend.language)
                         color: assetBackend.themeColor("#D7E2F1", assetBackend.theme)
                         font.pixelSize: 11 * assetBackend.fontScale
                     }
@@ -300,7 +370,7 @@ Item {
                         id: dateField
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
-                        text: Qt.formatDate(new Date(), "yyyy-MM-dd")
+                        text: page.todayText()
                         placeholderText: assetBackend.translateText("YYYY-MM-DD", assetBackend.language)
                         color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
                         font.pixelSize: 11 * assetBackend.fontScale
@@ -373,7 +443,7 @@ Item {
                         border.color: assetBackend.themeColor("#82C9F5", assetBackend.theme)
                         Text {
                             anchors.centerIn: parent
-                            text: assetBackend.translateText("SAVE MAINTENANCE RECORD", assetBackend.language)
+                            text: page.editingId > 0 ? "UPDATE RECORD" : assetBackend.translateText("SAVE MAINTENANCE RECORD", assetBackend.language)
                             color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
                             font.pixelSize: 10 * assetBackend.fontScale
                             font.weight: Font.Bold
@@ -385,6 +455,31 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: page.saveRecord()
+                        }
+                    }
+
+                    Rectangle {
+                        visible: page.editingId > 0
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: visible ? 38 : 0
+                        radius: 11
+                        color: cancelMouse.containsMouse ? "#33FFFFFF" : "#1AFFFFFF"
+                        border.width: 1
+                        border.color: assetBackend.themeColor("#55FFFFFF", assetBackend.theme)
+                        Text {
+                            anchors.centerIn: parent
+                            text: "CANCEL EDIT"
+                            color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
+                            font.pixelSize: 10 * assetBackend.fontScale
+                            font.weight: Font.Bold
+                            font.letterSpacing: 0.5
+                        }
+                        MouseArea {
+                            id: cancelMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: page.clearForm()
                         }
                     }
                 }
@@ -439,7 +534,9 @@ Item {
                                 radius: 11
                                 color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
                                 border.width: 1
-                                border.color: assetBackend.themeColor("#25FFFFFF", assetBackend.theme)
+                                border.color: page.editingId === Number(modelData.maintenance_id)
+                                              ? "#82C9F5"
+                                              : assetBackend.themeColor("#25FFFFFF", assetBackend.theme)
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -484,7 +581,10 @@ Item {
                                     }
 
                                     ColumnLayout {
+                                        Layout.fillWidth: false
                                         Layout.preferredWidth: 105
+                                        Layout.minimumWidth: 105
+                                        Layout.maximumWidth: 105
                                         spacing: 4
                                         Text {
                                             text: page.money(modelData.cost)
@@ -500,6 +600,63 @@ Item {
                                             horizontalAlignment: Text.AlignRight
                                         }
                                     }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: false
+                                        Layout.preferredWidth: 56
+                                        Layout.minimumWidth: 56
+                                        Layout.maximumWidth: 56
+                                        spacing: 5
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 25
+                                            radius: 8
+                                            color: editMouse.containsMouse ? "#5C579BD9" : "#33397FBF"
+                                            border.width: 1
+                                            border.color: "#6682C9F5"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "Edit"
+                                                color: "#FFFFFF"
+                                                font.pixelSize: 10 * assetBackend.fontScale
+                                                font.weight: Font.DemiBold
+                                            }
+                                            MouseArea {
+                                                id: editMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: page.startEdit(modelData)
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 25
+                                            radius: 8
+                                            color: deleteMouse.containsMouse ? "#66D9534F" : "#33D9534F"
+                                            border.width: 1
+                                            border.color: "#66F3A5B2"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "Delete"
+                                                color: "#FFD9DE"
+                                                font.pixelSize: 10 * assetBackend.fontScale
+                                                font.weight: Font.DemiBold
+                                            }
+                                            MouseArea {
+                                                id: deleteMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    page.pendingDelete = modelData
+                                                    deleteConfirm.open()
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -513,6 +670,81 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
                             width: parent.width * 0.75
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: deleteConfirm
+        modal: true
+        focus: true
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: 360
+        padding: 20
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        onClosed: if (page.pendingDelete && !page.deleting) page.pendingDelete = null
+
+        background: Rectangle {
+            radius: 14
+            color: "#172943"
+            border.color: "#52708F"
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 12
+            Text {
+                text: "Delete this maintenance record?"
+                color: "#FFFFFF"
+                font.pixelSize: 15 * assetBackend.fontScale
+                font.weight: Font.DemiBold
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#D7E2F1"
+                font.pixelSize: 11 * assetBackend.fontScale
+                text: page.pendingDelete
+                      ? page.textValue(page.pendingDelete.asset_name, "Asset") + "  ·  "
+                        + page.textValue(page.pendingDelete.description, "Maintenance work")
+                        + "  ·  " + page.money(page.pendingDelete.cost)
+                        + "\nThis cannot be undone."
+                      : ""
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    Layout.preferredWidth: 90
+                    Layout.preferredHeight: 36
+                    radius: 10
+                    color: noMouse.containsMouse ? "#33FFFFFF" : "#1AFFFFFF"
+                    border.color: "#55FFFFFF"
+                    Text { anchors.centerIn: parent; text: "Cancel"; color: "#FFFFFF"; font.pixelSize: 11 * assetBackend.fontScale }
+                    MouseArea { id: noMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deleteConfirm.close() }
+                }
+                Rectangle {
+                    Layout.preferredWidth: 90
+                    Layout.preferredHeight: 36
+                    radius: 10
+                    color: yesMouse.containsMouse ? "#D9534F" : "#B8433F"
+                    Text { anchors.centerIn: parent; text: "Delete"; color: "#FFFFFF"; font.pixelSize: 11 * assetBackend.fontScale; font.weight: Font.Bold }
+                    MouseArea {
+                        id: yesMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            page.deleting = true
+                            page.confirmDelete()
+                            page.deleting = false
+                            deleteConfirm.close()
                         }
                     }
                 }
