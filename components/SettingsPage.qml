@@ -110,7 +110,7 @@ Item {
                         Layout.bottomMargin: 5
                     }
                     Repeater {
-                        model: ["General Settings", "Account Settings", "Asset Configuration History", "Appearance Settings", "Database Settings"]
+                        model: ["General Settings", "Account Settings", "Asset Configuration History", "Appearance Settings", "Database Settings", "About Application"]
                         delegate: Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.max(46, 46 * assetBackend.fontScale)
@@ -592,6 +592,42 @@ Item {
                                 border.color: assetBackend.themeColor("#9ADFFFFF", assetBackend.theme)
                             }
                         }
+                    }
+                }
+
+                // ABOUT APPLICATION
+                GlassPanel {
+                    backdropSource: root.backdropSource
+                    glassTint: 0.105
+                    radius: 18
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 22
+                        spacing: 14
+                        Text { text: assetBackend.translateText("About Application", assetBackend.language); color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 21 * assetBackend.fontScale; font.weight: Font.Bold }
+                        Text { text: assetBackend.translateText("Information about this software.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: assetBackend.themeColor("#45FFFFFF", assetBackend.theme) }
+                        Text { text: assetBackend.applicationName; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 26 * assetBackend.fontScale; font.weight: Font.Bold }
+                        Text { text: assetBackend.translateText("CAMPUS OPERATIONS", assetBackend.language); color: assetBackend.themeColor("#BBDDF5", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; font.letterSpacing: 2 }
+                        Repeater {
+                            model: [
+                                ["Application Name", assetBackend.applicationName],
+                                ["Version", "1.0"],
+                                ["Application Type", "Offline Desktop Application"],
+                                ["Programming Language", "Python"],
+                                ["GUI Framework", "PySide6 / Qt Quick (QML)"],
+                                ["Database", "SQLite"],
+                                ["Developed By", "Project Team"],
+                                ["Purpose", "University Asset and Maintenance Management"]
+                            ]
+                            delegate: RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: modelData[0]; color: assetBackend.themeColor("#C8D9EB", assetBackend.theme); font.pixelSize: 13 * assetBackend.fontScale; Layout.preferredWidth: 190 }
+                                Text { text: modelData[1]; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 13 * assetBackend.fontScale; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                            }
+                        }
+                        Item { Layout.fillHeight: true }
+                        Text { text: assetBackend.translateText("BubtOps • Campus Operations", assetBackend.language); color: assetBackend.themeColor("#B9CBE0", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale }
                     }
                 }
             }

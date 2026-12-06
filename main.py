@@ -1851,6 +1851,323 @@ class AssetBackend(QObject):
             return {"success": False, "message": str(error)}
 
     # --------------------------------------------------------
+    # LOCATIONS PAGE: OVERVIEW, SAVE (+ASSIGN ASSET), DELETE
+    # --------------------------------------------------------
+
+    @Slot(result="QVariantList")
+    def getLocationOverview(self):
+        """One row per location, with a summary of the assets assigned to it."""
+        try:
+            with self.connect_database() as connection:
+                rows = connection.execute("""
+                    SELECT
+                        l.location_id, l.building, l.floor, l.room,
+                        a.asset_id, a.asset_code, a.asset_name, a.category
+                    FROM locations l
+                    LEFT JOIN assets a ON a.location_id = l.location_id
+                    ORDER BY l.building COLLATE NOCASE, l.floor COLLATE NOCASE,
+                             l.room COLLATE NOCASE, a.asset_code
+                """).fetchall()
+
+            grouped = {}
+            for row in rows:
+                entry = grouped.setdefault(row["location_id"], {
+                    "location_id": row["location_id"],
+                    "building": row["building"] or "",
+                    "floor": row["floor"] or "",
+                    "room": row["room"] or "",
+                    "assets": []
+                })
+                if row["asset_id"] is not None:
+                    entry["assets"].append(row)
+
+            result = []
+            for entry in grouped.values():
+                assets = entry.pop("assets")
+                categories = sorted({a["category"] for a in assets if a["category"]})
+                if not assets:
+                    info = ""
+                elif len(assets) == 1:
+                    info = f'{assets[0]["asset_code"]} \u2014 {assets[0]["asset_name"]}'
+                else:
+                    codes = ", ".join(a["asset_code"] for a in assets[:5])
+                    more = "\u2026" if len(assets) > 5 else ""
+                    info = f"{len(assets)} assets: {codes}{more}"
+                entry["asset_count"] = len(assets)
+                entry["asset_categories"] = ", ".join(categories)
+                entry["asset_info"] = info
+                result.append(entry)
+            return result
+
+        except Exception as error:
+            print("Location overview error:", error)
+            return []
+
+    @Slot(str, str, str, int, result="QVariantMap")
+    def saveLocation(self, building, floor, room, asset_id):
+        """Add a location (or reuse an identical one) and optionally assign an asset to it."""
+        try:
+            building = str(building or "").strip()
+            floor = str(floor or "").strip()
+            room = str(room or "").strip()
+
+            if not building:
+                return {"success": False, "message": "Enter the building name."}
+            if max(len(building), len(floor), len(room)) > 100:
+                return {"success": False, "message": "Building, floor and room must each be 100 characters or fewer."}
+
+            with self.connect_database() as connection:
+                asset = None
+                if asset_id and asset_id > 0:
+                    asset = connection.execute(
+                        """
+                        SELECT a.asset_id, a.asset_code, a.asset_name, a.location_id,
+                               l.building AS old_building, l.floor AS old_floor, l.room AS old_room
+                        FROM assets a LEFT JOIN locations l ON l.location_id = a.location_id
+                        WHERE a.asset_id = ?
+                        """,
+                        (asset_id,)
+                    ).fetchone()
+                    if not asset:
+                        return {"success": False, "message": "The selected asset no longer exists."}
+
+                existing = connection.execute(
+                    """
+                    SELECT location_id FROM locations
+                    WHERE LOWER(building) = LOWER(?)
+                      AND LOWER(COALESCE(floor, '')) = LOWER(?)
+                      AND LOWER(COALESCE(room, '')) = LOWER(?)
+                    """,
+                    (building, floor, room)
+                ).fetchone()
+
+                created = existing is None
+                if created:
+                    location_id = connection.execute(
+                        "INSERT INTO locations (building, floor, room) VALUES (?, ?, ?)",
+                        (building, floor, room)
+                    ).lastrowid
+                else:
+                    location_id = existing["location_id"]
+
+                label = ", ".join(part for part in (building, floor, ("Room " + room) if room else "") if part)
+
+                if asset is None:
+                    if not created:
+                        return {"success": False,
+                                "message": "This location already exists. Choose an asset to assign it here."}
+                    return {"success": True, "message": "Location added: " + label + "."}
+
+                if asset["location_id"] == location_id:
+                    return {"success": False,
+                            "message": f'{asset["asset_code"]} is already assigned to this location.'}
+
+                old_label = "Not assigned"
+                if asset["location_id"] is not None and asset["old_building"]:
+                    old_label = ", ".join(part for part in (
+                        asset["old_building"], asset["old_floor"],
+                        ("Room " + asset["old_room"]) if asset["old_room"] else "") if part)
+
+                connection.execute(
+                    "UPDATE assets SET location_id = ? WHERE asset_id = ?",
+                    (location_id, asset_id)
+                )
+                connection.execute(
+                    """
+                    INSERT INTO asset_history (
+                        asset_id, asset_code, asset_name, action_type,
+                        previous_info, updated_info, performed_by, action_time
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        asset_id, asset["asset_code"], asset["asset_name"], "Updated",
+                        json.dumps({"Location": old_label}, ensure_ascii=False),
+                        json.dumps({"Location": label}, ensure_ascii=False),
+                        "Administrator",
+                        datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    )
+                )
+
+            self.assetsChanged.emit()
+            prefix = "Location added and " if created else "Existing location used. "
+            return {"success": True,
+                    "message": prefix + f'{asset["asset_code"]} assigned to {label}.'}
+
+        except Exception as error:
+            print("Location save error:", error)
+            return {"success": False, "message": str(error)}
+
+    @Slot(int, result="QVariantMap")
+    def deleteLocation(self, location_id):
+        """Delete a location, but only if no asset is assigned to it."""
+        try:
+            with self.connect_database() as connection:
+                if not connection.execute(
+                    "SELECT 1 FROM locations WHERE location_id = ?", (location_id,)
+                ).fetchone():
+                    return {"success": False, "message": "This location no longer exists."}
+
+                count = connection.execute(
+                    "SELECT COUNT(*) FROM assets WHERE location_id = ?", (location_id,)
+                ).fetchone()[0]
+                if count:
+                    noun = "asset is" if count == 1 else "assets are"
+                    return {"success": False,
+                            "message": f"Cannot delete: {count} {noun} still assigned to this location. "
+                                       "Assign them to another location first."}
+
+                connection.execute("DELETE FROM locations WHERE location_id = ?", (location_id,))
+
+            return {"success": True, "message": "Location deleted."}
+
+        except Exception as error:
+            print("Location delete error:", error)
+            return {"success": False, "message": str(error)}
+
+    @staticmethod
+    def location_label(building, floor, room):
+        parts = [building or "", floor or "", ("Room " + room) if room else ""]
+        return ", ".join(part for part in parts if part)
+
+    @Slot(int, str, str, str, result="QVariantMap")
+    def updateLocation(self, location_id, building, floor, room):
+        """Rename / correct an existing location. Assets stay assigned to it."""
+        try:
+            building = str(building or "").strip()
+            floor = str(floor or "").strip()
+            room = str(room or "").strip()
+
+            if not building:
+                return {"success": False, "message": "Enter the building name."}
+            if max(len(building), len(floor), len(room)) > 100:
+                return {"success": False, "message": "Building, floor and room must each be 100 characters or fewer."}
+
+            with self.connect_database() as connection:
+                current = connection.execute(
+                    "SELECT building, floor, room FROM locations WHERE location_id = ?",
+                    (location_id,)
+                ).fetchone()
+                if not current:
+                    return {"success": False, "message": "This location no longer exists."}
+
+                duplicate = connection.execute(
+                    """
+                    SELECT location_id FROM locations
+                    WHERE LOWER(building) = LOWER(?)
+                      AND LOWER(COALESCE(floor, '')) = LOWER(?)
+                      AND LOWER(COALESCE(room, '')) = LOWER(?)
+                      AND location_id <> ?
+                    """,
+                    (building, floor, room, location_id)
+                ).fetchone()
+                if duplicate:
+                    return {"success": False,
+                            "message": "Another location already has these details. "
+                                       "To merge them, assign the assets to that location instead."}
+
+                if (current["building"] or "", current["floor"] or "", current["room"] or "") == (building, floor, room):
+                    return {"success": False, "message": "No changes to save."}
+
+                connection.execute(
+                    "UPDATE locations SET building = ?, floor = ?, room = ? WHERE location_id = ?",
+                    (building, floor, room, location_id)
+                )
+
+            self.assetsChanged.emit()
+            return {"success": True,
+                    "message": "Location updated: " + self.location_label(building, floor, room) + "."}
+
+        except Exception as error:
+            print("Location update error:", error)
+            return {"success": False, "message": str(error)}
+
+    @Slot(int, "QVariantList", result="QVariantMap")
+    def bulkAssignAssets(self, location_id, asset_ids):
+        """Assign several assets to one location in a single step."""
+        try:
+            ids = []
+            for value in (asset_ids or []):
+                try:
+                    number = int(value)
+                except (TypeError, ValueError):
+                    continue
+                if number > 0 and number not in ids:
+                    ids.append(number)
+            if not ids:
+                return {"success": False, "message": "Select at least one asset."}
+
+            moved = already = missing = 0
+            with self.connect_database() as connection:
+                target = connection.execute(
+                    "SELECT building, floor, room FROM locations WHERE location_id = ?",
+                    (location_id,)
+                ).fetchone()
+                if not target:
+                    return {"success": False, "message": "This location no longer exists."}
+                label = self.location_label(target["building"], target["floor"], target["room"])
+                stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+                for asset_id in ids:
+                    asset = connection.execute(
+                        """
+                        SELECT a.asset_id, a.asset_code, a.asset_name, a.location_id,
+                               l.building AS old_building, l.floor AS old_floor, l.room AS old_room
+                        FROM assets a LEFT JOIN locations l ON l.location_id = a.location_id
+                        WHERE a.asset_id = ?
+                        """,
+                        (asset_id,)
+                    ).fetchone()
+                    if not asset:
+                        missing += 1
+                        continue
+                    if asset["location_id"] == location_id:
+                        already += 1
+                        continue
+
+                    old_label = "Not assigned"
+                    if asset["location_id"] is not None and asset["old_building"]:
+                        old_label = self.location_label(
+                            asset["old_building"], asset["old_floor"], asset["old_room"])
+
+                    connection.execute(
+                        "UPDATE assets SET location_id = ? WHERE asset_id = ?",
+                        (location_id, asset_id)
+                    )
+                    connection.execute(
+                        """
+                        INSERT INTO asset_history (
+                            asset_id, asset_code, asset_name, action_type,
+                            previous_info, updated_info, performed_by, action_time
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            asset_id, asset["asset_code"], asset["asset_name"], "Updated",
+                            json.dumps({"Location": old_label}, ensure_ascii=False),
+                            json.dumps({"Location": label}, ensure_ascii=False),
+                            "Administrator", stamp
+                        )
+                    )
+                    moved += 1
+
+            if moved:
+                self.assetsChanged.emit()
+
+            if not moved:
+                return {"success": False,
+                        "message": "No changes made: the selected assets are already at this location."}
+
+            message = f"{moved} asset{'s' if moved != 1 else ''} assigned to {label}."
+            if already:
+                message += f" {already} {'was' if already == 1 else 'were'} already there."
+            if missing:
+                message += f" {missing} could not be found."
+            return {"success": True, "message": message}
+
+        except Exception as error:
+            print("Bulk assign error:", error)
+            return {"success": False, "message": str(error)}
+
+    # --------------------------------------------------------
     # 08. SAVE / UPDATE ASSET
     # --------------------------------------------------------
 

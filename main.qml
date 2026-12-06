@@ -275,15 +275,14 @@ Rectangle {
                 }
 
                 Repeater {
+                    id: navRepeater
                     model: [
                         "Overview",
                         "Asset Registry",
                         "Locations",
                         "Maintenance",
-                        "Reports",
-                        "Glass Preview",
-                        "Settings",
-                        "About Application"
+                        // "Reports",   // hidden for now - will be built later
+                        "Settings"
                     ]
 
                     delegate: Item {
@@ -292,7 +291,7 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Math.max(
                             30,
-                            Math.min(49, (sidebarContent.height - 250) / 8)
+                            Math.min(49, (sidebarContent.height - 250) / Math.max(1, navRepeater.count))
                         )
 
                         property bool selected: root.activeSection === modelData
@@ -363,9 +362,7 @@ Rectangle {
                                     case "Locations": return "⌖"
                                     case "Maintenance": return "⚙"
                                     case "Reports": return "▤"
-                                    case "Glass Preview": return "✧"
                                     case "Settings": return "⚙"
-                                    case "About Application": return "ⓘ"
                                     default: return "•"
                                 }
                             }
@@ -394,6 +391,8 @@ Rectangle {
                             onClicked: {
                                 if (modelData === "Settings")
                                     settingsPage.resetToGeneralSettings()
+                                if (modelData === "Locations")
+                                    locationsPage.refresh()
                                 root.activeSection = modelData
                             }
                         }
@@ -486,11 +485,10 @@ Rectangle {
 
             currentIndex:
                 root.activeSection === "Asset Registry" ? 1
-                : root.activeSection === "Glass Preview" ? 2
-                : root.activeSection === "Needs Attention" ? 3
-                : root.activeSection === "Maintenance" ? 4
-                : root.activeSection === "Settings" ? 5
-                : root.activeSection === "About Application" ? 6
+                : root.activeSection === "Needs Attention" ? 2
+                : root.activeSection === "Maintenance" ? 3
+                : root.activeSection === "Settings" ? 4
+                : root.activeSection === "Locations" ? 5
                 : 0
 
             // OVERVIEW PAGE
@@ -1186,259 +1184,6 @@ Rectangle {
                 backdropSource: backgroundScene
             }
 
-            // GLASS PREVIEW PAGE
-
-            ColumnLayout {
-                id: glassPreviewPage
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 19
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: (72 * assetBackend.fontScale)
-
-                    ColumnLayout {
-                        spacing: 5
-
-                        Text {
-                            text: assetBackend.translateText("Glass Preview", assetBackend.language)
-                            color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                            font.pixelSize: 29 * assetBackend.fontScale
-                            font.weight: Font.Bold
-                        }
-
-                        Text {
-                            text: assetBackend.translateText("Test the new glass components against the Aurora background.", assetBackend.language)
-                            color: assetBackend.themeColor("#E0E8F5", assetBackend.theme)
-                            font.pixelSize: 14 * assetBackend.fontScale
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        text: assetBackend.translateText("VISUAL TEST", assetBackend.language)
-                        color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                        font.pixelSize: 11 * assetBackend.fontScale
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.2
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 15
-
-                    GlassSurface {
-                        id: largeGlassPreview
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.minimumWidth: 280
-
-                        backdropSource: backgroundScene
-                        radius: 22
-                        tintColor: Qt.rgba(0.28, 0.39, 0.62, 0.12)
-                        elevated: true
-                        showEdge: true
-                        sheen: 1.0
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 24
-                            spacing: 15
-
-                            Text {
-                                text: assetBackend.translateText("GLASS SURFACE", assetBackend.language)
-                                color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                font.pixelSize: 12 * assetBackend.fontScale
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.2
-                            }
-
-                            Text {
-                                text: assetBackend.translateText("A clearer look\nat layered glass.", assetBackend.language)
-                                color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                font.pixelSize: 30 * assetBackend.fontScale
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: assetBackend.translateText("This panel samples the Aurora background and combines it with a translucent tint, soft sheen and optical edge.", assetBackend.language)
-                                color: assetBackend.themeColor("#E0E8F5", assetBackend.theme)
-                                font.pixelSize: 14 * assetBackend.fontScale
-                                wrapMode: Text.WordWrap
-                            }
-
-                            Item { Layout.fillHeight: true }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: 1
-                                color: assetBackend.themeColor("#45FFFFFF", assetBackend.theme)
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                ColumnLayout {
-                                    spacing: 4
-
-                                    Text {
-                                        text: assetBackend.translateText("BACKGROUND", assetBackend.language)
-                                        color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                        font.pixelSize: 11 * assetBackend.fontScale
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: 0.8
-                                    }
-
-                                    Text {
-                                        text: assetBackend.translateText("Live Aurora sample", assetBackend.language)
-                                        color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                        font.pixelSize: 13 * assetBackend.fontScale
-                                    }
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                Text {
-                                    text: assetBackend.translateText("01 / 03", assetBackend.language)
-                                    color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                    font.pixelSize: 12 * assetBackend.fontScale
-                                    font.weight: Font.DemiBold
-                                }
-                            }
-                        }
-                    }
-
-                    GlassSurface {
-                        id: glassControlsPreview
-
-                        Layout.preferredWidth: 310
-                        Layout.minimumWidth: 260
-                        Layout.fillHeight: true
-
-                        backdropSource: backgroundScene
-                        radius: 22
-                        tintColor: Qt.rgba(0.28, 0.39, 0.62, 0.10)
-                        elevated: true
-                        showEdge: true
-                        sheen: 0.9
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 20
-                            spacing: 14
-
-                            Text {
-                                text: assetBackend.translateText("INPUT COMPONENTS", assetBackend.language)
-                                color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                font.pixelSize: 12 * assetBackend.fontScale
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.2
-                            }
-
-                            Text {
-                                text: assetBackend.translateText("GlassField", assetBackend.language)
-                                color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                font.pixelSize: 16 * assetBackend.fontScale
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                text: assetBackend.translateText("Search field appearance", assetBackend.language)
-                                color: assetBackend.themeColor("#E0E8F5", assetBackend.theme)
-                                font.pixelSize: 13 * assetBackend.fontScale
-                            }
-
-                            GlassField {
-                                id: previewGlassField
-                                Layout.fillWidth: true
-                                placeholderText: assetBackend.translateText("Search campus assets...", assetBackend.language)
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: 1
-                                color: assetBackend.themeColor("#45FFFFFF", assetBackend.theme)
-                                Layout.topMargin: 5
-                                Layout.bottomMargin: 3
-                            }
-
-                            Text {
-                                text: assetBackend.translateText("GlassCombo", assetBackend.language)
-                                color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                                font.pixelSize: 16 * assetBackend.fontScale
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                text: assetBackend.translateText("Dropdown appearance", assetBackend.language)
-                                color: assetBackend.themeColor("#E0E8F5", assetBackend.theme)
-                                font.pixelSize: 13 * assetBackend.fontScale
-                            }
-
-                            GlassCombo {
-                                id: previewGlassCombo
-                                Layout.fillWidth: true
-
-                                model: [
-                                    "All categories",
-                                    "Computer",
-                                    "Furniture",
-                                    "Laboratory Equipment",
-                                    "Electrical Equipment"
-                                ]
-
-                                currentIndex: 0
-                            }
-
-                            Item { Layout.fillHeight: true }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: assetBackend.translateText("These controls are for visual testing only.", assetBackend.language)
-                                color: assetBackend.themeColor("#D0D9E8", assetBackend.theme)
-                                font.pixelSize: 12 * assetBackend.fontScale
-                                wrapMode: Text.WordWrap
-                            }
-                        }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: (36 * assetBackend.fontScale)
-                    spacing: 10
-
-                    Text {
-                        text: assetBackend.translateText("CHECK:", assetBackend.language)
-                        color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                        font.pixelSize: 11 * assetBackend.fontScale
-                        font.weight: Font.Bold
-                    }
-
-                    Text {
-                        text: assetBackend.translateText("Transparency  •  Background visibility  •  Blur  •  Edge reflections", assetBackend.language)
-                        color: assetBackend.themeColor("#E0E8F5", assetBackend.theme)
-                        font.pixelSize: 12 * assetBackend.fontScale
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        text: assetBackend.translateText("No database changes", assetBackend.language)
-                        color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                        font.pixelSize: 12 * assetBackend.fontScale
-                    }
-                }
-            }
-
             // NEEDS ATTENTION PAGE
             NeedsAttention {
                 id: attentionPage
@@ -1472,10 +1217,11 @@ Rectangle {
                 backdropSource: backgroundScene
             }
 
-            AboutPage {
-                id: aboutPage
+            LocationsPage {
+                id: locationsPage
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                backend: assetBackend
                 backdropSource: backgroundScene
             }
 
