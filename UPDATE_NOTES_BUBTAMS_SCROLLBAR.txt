@@ -1,0 +1,10 @@
+BUBTAMS branding and history scrollbar update
+
+- Sidebar brand label is fixed to the requested mixed-case spelling: BUBTAms.
+- The Asset Management System subtitle and administrator label remain below the brand name inside the sidebar brand block.
+- NeonScrollBar now uses the slim cyan appearance shown in the user's reference image.
+- Asset Configuration History reserves a right-side gutter and places its scrollbar outside the record-list area, without covering the record cards.
+- Existing application modules, database files, and business logic are retained.
+
+Validation performed: Python source compilation and ZIP integrity check.
+A PySide6 GUI runtime was not available for visual execution testing in this environment.

@@ -522,10 +522,7 @@ Item {
                             spacing: 7
                             model: page.records
                             boundsBehavior: Flickable.StopAtBounds
-                            ScrollBar.vertical: ScrollBar {
-                                active: true
-                                policy: ScrollBar.AsNeeded
-                            }
+                            ScrollBar.vertical: NeonScrollBar { }
 
                             delegate: Rectangle {
                                 required property var modelData

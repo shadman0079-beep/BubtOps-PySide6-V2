@@ -629,7 +629,7 @@ Item {
                     clip: true
                     spacing: 4
                     model: bulkPopup.filtered
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: NeonScrollBar { }
 
                     delegate: Rectangle {
                         width: bulkList.width - 10

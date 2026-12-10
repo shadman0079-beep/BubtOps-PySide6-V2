@@ -21,7 +21,7 @@ Item {
                 anchors.margins: 28
                 spacing: 14
                 Text { text: assetBackend.applicationName; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 28 * assetBackend.fontScale; font.weight: Font.Bold }
-                Text { text: assetBackend.translateText("CAMPUS OPERATIONS", assetBackend.language); color: assetBackend.themeColor("#BBDDF5", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; font.letterSpacing: 2 }
+                Text { text: assetBackend.translateText("ASSET MANAGEMENT SYSTEM", assetBackend.language); color: assetBackend.themeColor("#BBDDF5", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; font.letterSpacing: 2 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: assetBackend.themeColor("#45FFFFFF", assetBackend.theme) }
                 Repeater {
                     model: [
@@ -41,7 +41,7 @@ Item {
                     }
                 }
                 Item { Layout.fillHeight: true }
-                Text { text: assetBackend.translateText("BubtOps • Campus Operations", assetBackend.language); color: assetBackend.themeColor("#B9CBE0", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale }
+                Text { text: assetBackend.translateText("BUBTAMS • Asset Management System", assetBackend.language); color: assetBackend.themeColor("#B9CBE0", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale }
             }
         }
     }

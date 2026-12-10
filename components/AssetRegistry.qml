@@ -692,19 +692,7 @@ Item {
                     }
                     Behavior on contentY { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                        interactive: true
-                        width: 10
-                        minimumSize: 0.08
-                        background: Rectangle { radius: 5; color: assetBackend.themeColor("#142A4058", assetBackend.theme) }
-                        contentItem: Rectangle {
-                            radius: 5
-                            color: parent.pressed ? assetBackend.themeColor("#8BD8FF", assetBackend.theme) : parent.hovered ? assetBackend.themeColor("#61B8EA", assetBackend.theme) : assetBackend.themeColor("#3989C9", assetBackend.theme)
-                            border.width: 1
-                            border.color: assetBackend.themeColor("#9ADFFFFF", assetBackend.theme)
-                        }
-                    }
+                    ScrollBar.vertical: NeonScrollBar { }
 
                     delegate: Rectangle {
                         width: assetList.width
@@ -1014,7 +1002,7 @@ Item {
                     Layout.fillHeight: true
                     clip: true
 
-                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                    ScrollBar.vertical: NeonScrollBar { }
 
                     ColumnLayout {
                         width: formScroll.availableWidth
