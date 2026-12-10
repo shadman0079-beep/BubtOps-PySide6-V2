@@ -1,4 +1,4 @@
-BUBT-OPS SETTINGS INTEGRATION (NO LOGIN SYSTEM)
+BUBTAMS SETTINGS INTEGRATION (NO LOGIN SYSTEM)
 
 This build integrates the Settings module with the existing PySide6/QML application.
 

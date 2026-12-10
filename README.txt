@@ -1,4 +1,4 @@
-BubtOps - Maintenance Registration and Attention List Scroll Fix
+BUBTAMS - Maintenance Registration and Attention List Scroll Fix
 ===============================================================
 
 Files in this update
@@ -48,16 +48,19 @@ row opens the Needs Attention details page.
 
 Installation
 ------------
-Close BubtOps. Back up main.py, main.qml, and components/NeedsAttention.qml.
-Extract this ZIP into the project root (for example G:\BubtOps_PySide6), allowing
+Close BUBTAMS. Back up main.py, main.qml, and components/NeedsAttention.qml.
+Extract this ZIP into the project root (for example G:\BUBTAMS_PySide6), allowing
 main.py and main.qml to be replaced. The ZIP adds components/MaintenancePage.qml
 and updates components/NeedsAttention.qml. Keep data, bubtops.db, .venv, and all
 other components unchanged.
 
 Run:
-  cd G:\BubtOps_PySide6
+  cd G:\BUBTAMS_PySide6
   python main.py
 
 No new database table is created. The existing maintenance_records table is
 used. If that table has an additional required column not supported by the form,
 the save operation reports its name instead of silently losing the record.
+
+BRANDING UPDATE
+The sidebar and welcome/login screen now use the BUBT university crest supplied for this project. The sidebar wordmark is displayed as "BUBTAms" with the subtitle "ASSET MANAGEMENT SYSTEM".

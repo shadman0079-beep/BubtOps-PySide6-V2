@@ -18,7 +18,8 @@ from PySide6.QtCore import (
     Property,
     QUrl,
     QSize,
-    Qt
+    Qt,
+    QTimer
 )
 
 from PySide6.QtGui import (
@@ -187,7 +188,7 @@ class AssetBackend(QObject):
 
     @Property(str, notify=settingsChanged)
     def applicationName(self):
-        return str(self.getSettings().get("application_name", "BubtOps"))
+        return str(self.getSettings().get("application_name", "BUBTAMS"))
 
     def _on_system_color_scheme_changed(self, *_args):
         # Re-apply the effective palette when the operating-system theme changes.
@@ -318,7 +319,7 @@ class AssetBackend(QObject):
     # --------------------------------------------------------
 
     def ensure_settings_tables(self):
-        """Create settings/history tables in the existing BubtOps database."""
+        """Create settings/history tables in the existing BUBTAMS database."""
         with self.connect_database() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS app_settings (
@@ -356,7 +357,7 @@ class AssetBackend(QObject):
                 )
             """)
             defaults = {
-                'application_name': 'BubtOps', 'language': 'English',
+                'application_name': 'BUBTAMS', 'language': 'English',
                 'date_format': 'YYYY-MM-DD', 'default_dashboard': 'Overview',
                 'theme': 'Dark Glass', 'font_size': '10'
             }
@@ -381,7 +382,7 @@ class AssetBackend(QObject):
     @Slot(result='QVariantMap')
     def getSettings(self):
         defaults = {
-            'application_name': 'BubtOps', 'language': 'English',
+            'application_name': 'BUBTAMS', 'language': 'English',
             'date_format': 'YYYY-MM-DD', 'default_dashboard': 'Overview',
             'theme': 'Dark Glass', 'font_size': '10'
         }
@@ -395,6 +396,20 @@ class AssetBackend(QObject):
             return dict(defaults)
         except Exception as error:
             return {'error': str(error)}
+
+    @Slot(result=bool)
+    def isFirstInstallation(self):
+        """Return True until the first-run configuration is completed."""
+        try:
+            with self.connect_database() as connection:
+                row = connection.execute(
+                    "SELECT setting_value FROM app_settings WHERE setting_key=?",
+                    ("installation_completed",)
+                ).fetchone()
+            return not bool(row and str(row["setting_value"]) == "1")
+        except Exception as error:
+            print("Could not read first-installation state:", error)
+            return True
 
     @Slot(str, str, result='QVariantMap')
     def saveSetting(self, key, value):
@@ -448,6 +463,73 @@ class AssetBackend(QObject):
                     )
             self.adminProfileChanged.emit()
             return {'success': True, 'message': 'Admin profile saved.'}
+        except Exception as error:
+            return {'success': False, 'message': str(error)}
+
+    @Slot(result=bool)
+    def adminLoginNeedsSetup(self):
+        """Return True when the administrator has not created a password yet."""
+        try:
+            with self.connect_database() as connection:
+                row = connection.execute(
+                    'SELECT password_hash FROM admin_profile WHERE profile_id=1'
+                ).fetchone()
+            return not bool(row and row['password_hash'])
+        except Exception as error:
+            print('Could not check administrator login setup:', error)
+            return True
+
+    @Slot(str, str, result='QVariantMap')
+    def initializeAdminLogin(self, username, password):
+        """Set the first administrator password without storing plaintext."""
+        username = str(username).strip()
+        password = str(password)
+        if not username or len(password) < 6:
+            return {'success': False, 'message': 'Enter the admin username and a password with at least 6 characters.'}
+        try:
+            with self.connect_database() as connection:
+                row = connection.execute(
+                    'SELECT username, password_hash FROM admin_profile WHERE profile_id=1'
+                ).fetchone()
+                if not row:
+                    return {'success': False, 'message': 'Administrator profile was not found.'}
+                if row['password_hash']:
+                    return {'success': False, 'message': 'Administrator login is already configured. Please sign in.'}
+                if username != row['username']:
+                    return {'success': False, 'message': 'Username does not match the administrator account.'}
+                salt = secrets.token_hex(16)
+                digest = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt.encode('utf-8'), 200_000).hex()
+                connection.execute(
+                    'UPDATE admin_profile SET password_hash=?, password_salt=? WHERE profile_id=1',
+                    (digest, salt)
+                )
+            self.adminProfileChanged.emit()
+            return {'success': True, 'message': 'Administrator password created. Welcome to BUBTAMS.'}
+        except Exception as error:
+            return {'success': False, 'message': str(error)}
+
+    @Slot(str, str, result='QVariantMap')
+    def authenticateAdmin(self, username, password):
+        """Verify administrator credentials using PBKDF2-SHA256."""
+        username = str(username).strip()
+        password = str(password)
+        if not username or not password:
+            return {'success': False, 'message': 'Please enter both username and password.'}
+        try:
+            with self.connect_database() as connection:
+                row = connection.execute(
+                    'SELECT username, password_hash, password_salt FROM admin_profile WHERE profile_id=1'
+                ).fetchone()
+            if not row:
+                return {'success': False, 'message': 'Administrator profile was not found.'}
+            if not row['password_hash']:
+                return {'success': False, 'setup_required': True, 'message': 'Create your administrator password to continue.'}
+            if username != row['username']:
+                return {'success': False, 'message': 'Incorrect username or password.'}
+            digest = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), row['password_salt'].encode('utf-8'), 200_000).hex()
+            if not secrets.compare_digest(digest, row['password_hash']):
+                return {'success': False, 'message': 'Incorrect username or password.'}
+            return {'success': True, 'message': 'Login successful.'}
         except Exception as error:
             return {'success': False, 'message': str(error)}
 
@@ -556,13 +638,13 @@ class AssetBackend(QObject):
             tables = {row[0] for row in check.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             check.close()
             if not {'assets', 'locations', 'maintenance_records'}.issubset(tables):
-                return {'success': False, 'message': 'This file is not a compatible BubtOps database backup.'}
+                return {'success': False, 'message': 'This file is not a compatible BUBTAMS database backup.'}
             shutil.copy2(source, self.database_path)
             self._settings_cache = None
             self.ensure_settings_tables()
             self.settingsChanged.emit()
             self.databaseLocationChanged.emit()
-            return {'success': True, 'message': 'Database restored. Please restart BubtOps.'}
+            return {'success': True, 'message': 'Database restored. Please restart BUBTAMS.'}
         except Exception as error:
             return {'success': False, 'message': str(error)}
     @Slot(str, str, result=str)
@@ -642,7 +724,7 @@ class AssetBackend(QObject):
             "Set Database Location": "ডেটাবেসের অবস্থান নির্ধারণ", "Search": "খুঁজুন",
             "Delete Selected": "নির্বাচিতটি মুছুন", "Move / Set Location": "অবস্থান পরিবর্তন",
             "Information about this software.": "এই সফটওয়্যার সম্পর্কে তথ্য।",
-            "Manage your BubtOps application preferences.": "BubtOps অ্যাপ্লিকেশনের পছন্দসমূহ পরিচালনা করুন।"
+            "Manage your BUBTAMS application preferences.": "BUBTAMS অ্যাপ্লিকেশনের পছন্দসমূহ পরিচালনা করুন।"
         }
         return translations.get(value, value)
 
@@ -2465,70 +2547,30 @@ def main():
     QQuickStyle.setStyle("Basic")
 
     app = QGuiApplication(sys.argv)
-
-    # Load the application-wide font.
     load_application_font(app)
 
-    view = QQuickView()
-
-    # Create the Python database backend.
+    # One application window owns the welcome animation, first-run setup,
+    # sign-in and dashboard. No separate splash window is created.
     backend = AssetBackend()
-
-    # Make Python functions available to QML.
-    view.rootContext().setContextProperty(
-        "assetBackend",
-        backend
-    )
-
-    # Window configuration
-    view.setTitle(backend.applicationName + " | Campus Asset Management")
+    view = QQuickView()
+    view.rootContext().setContextProperty("assetBackend", backend)
+    view.setTitle(backend.applicationName + " | Asset Management System")
     backend.settingsChanged.connect(
-        lambda: view.setTitle(backend.applicationName + " | Campus Asset Management")
+        lambda: view.setTitle(backend.applicationName + " | Asset Management System")
     )
+    view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
+    view.setMinimumSize(QSize(950, 600))
 
-    view.setResizeMode(
-        QQuickView.ResizeMode.SizeRootObjectToView
-    )
-
-    # Keep a sensible minimum size so the dashboard layouts do not
-    # collapse into one another when the user restores the window.
-    view.setMinimumSize(
-        QSize(950, 600)
-    )
-
-    # Give Windows a sensible restore size. The app still starts maximized,
-    # but restoring it will return to a window that fits the current screen.
-    screen = app.primaryScreen()
-    if screen is not None:
-        available = screen.availableGeometry()
-        initial_width = min(1200, max(950, available.width() - 80))
-        initial_height = min(680, max(600, available.height() - 80))
-        initial_x = available.x() + (available.width() - initial_width) // 2
-        initial_y = available.y() + (available.height() - initial_height) // 2
-        view.setGeometry(
-            initial_x,
-            initial_y,
-            initial_width,
-            initial_height
-        )
-
-    # Load main QML file
     qml_file = PROJECT_DIR / "main.qml"
-
-    view.setSource(
-        QUrl.fromLocalFile(str(qml_file))
-    )
-
-    # Check QML errors
+    view.setSource(QUrl.fromLocalFile(str(qml_file)))
     if view.status() == QQuickView.Status.Error:
-
         for error in view.errors():
             print(error.toString())
-
         return 1
 
-    # Start maximized so the dashboard has the full usable desktop area
-    # immediately instead of opening at the QML design size (1200 x 760).
+    # Keep both wrappers alive for the entire Qt event loop.
+    app._bubtams_backend = backend
+    app._bubtams_main_view = view
     view.showMaximized()
 
     return app.exec()

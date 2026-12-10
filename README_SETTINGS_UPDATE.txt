@@ -1,8 +1,8 @@
-BubtOps Settings Integration Update
+BUBTAMS Settings Integration Update
 ===================================
 
 This update adds a Settings page and a separate About Application page to the
-existing BubtOps PySide6 / Qt Quick project. The visual style follows the
+existing BUBTAMS PySide6 / Qt Quick project. The visual style follows the
 current dark glass / aurora interface and uses the existing SQLite database:
 
   data/bubtops.db
@@ -36,7 +36,7 @@ Asset history integration:
 Database settings:
   - Database location and connection status are displayed.
   - Backup uses SQLite's backup API and records each backup in backup_history.
-  - Restore validates the main BubtOps tables and then replaces the active DB.
+  - Restore validates the main BUBTAMS tables and then replaces the active DB.
     Restart the application after restoring.
 
 Important implementation notes:
@@ -48,8 +48,8 @@ Important implementation notes:
     Full application-wide language switching, startup-page switching, and
     theme/font restyling are not wired into the existing interface yet. The
     current dark-glass design remains active.
-  - Restore should only be used with a BubtOps database backup. Make a backup
-    first. Close other BubtOps instances before restoring.
+  - Restore should only be used with a BUBTAMS database backup. Make a backup
+    first. Close other BUBTAMS instances before restoring.
   - The project was Python syntax-checked. PySide6 is not installed in this
     build environment, so a live GUI/QML runtime test could not be performed.
 

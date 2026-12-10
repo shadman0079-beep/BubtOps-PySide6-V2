@@ -1,0 +1,18 @@
+BUBTAMS Branding Update
+=======================
+
+Application name: BUBTAMS
+Full form: BUBT Asset Management System
+
+The visible application branding has been updated across the active Python/QML
+application, Welcome/Login screen, sidebar header, dashboard footer, Settings,
+About page, and application window title. The existing Midnight Blue, Cyan,
+Violet, glass panels, premium sidebar icons, welcome/login flow, and neon
+scrollbars are retained.
+
+The existing SQLite database schema and internal database filename are kept
+unchanged to preserve existing project data and connections. The active
+app_settings.application_name value is set to BUBTAMS.
+
+Run the application from this folder with:
+    python main.py

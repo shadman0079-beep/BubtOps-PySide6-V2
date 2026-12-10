@@ -14,6 +14,13 @@ Rectangle {
     clip: true
 
     property string activeSection: "Overview"
+    property bool authenticated: false
+    property bool firstTimeLogin: false
+    property string loginMessage: ""
+    property bool loginBusy: false
+    property bool firstInstallation: false
+    property bool bootVisible: false
+    property bool setupVisible: false
 
     // Live SQLite dashboard snapshot. Values remain blank until the
     // backend successfully reads the database; no demo numbers are shown.
@@ -128,9 +135,12 @@ Rectangle {
 
     Component.onCompleted: {
         updateClock()
-        refreshDashboardData()
-        var startup = assetBackend.getSettings().default_dashboard || "Overview"
-        root.activeSection = startup === "Asset Registry" ? "Asset Registry" : "Overview"
+        firstInstallation = assetBackend.isFirstInstallation()
+        firstTimeLogin = assetBackend.adminLoginNeedsSetup()
+        if (firstInstallation) {
+            bootVisible = true
+            setupVisible = false
+        }
     }
 
     onDashboardDataChanged: {
@@ -179,6 +189,14 @@ Rectangle {
         onActivated: root.exitFullScreen()
     }
 
+    Item {
+        id: workspace
+        anchors.fill: parent
+        visible: root.authenticated
+        enabled: root.authenticated
+        opacity: root.authenticated ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 1050; easing.type: Easing.InOutCubic } }
+
     AuroraBackground {
         id: backgroundScene
         anchors.fill: parent
@@ -211,48 +229,59 @@ Rectangle {
                     Layout.fillWidth: true
                     spacing: 11
 
-                    Rectangle {
-                        Layout.preferredWidth: 45
-                        Layout.preferredHeight: (45 * assetBackend.fontScale)
-                        radius: 13
-
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: assetBackend.themeColor("#65BDEB", assetBackend.theme) }
-                            GradientStop { position: 1.0; color: assetBackend.themeColor("#5A4EA3", assetBackend.theme) }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: assetBackend.translateText("B", assetBackend.language)
-                            color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                            font.pixelSize: 27 * assetBackend.fontScale
-                            font.weight: Font.Bold
-                        }
+                    Image {
+                        id: sidebarUniversityCrest
+                        Layout.preferredWidth: 62 * assetBackend.fontScale
+                        Layout.preferredHeight: 88 * assetBackend.fontScale
+                        source: "assets/images/bubt_crest.png"
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        asynchronous: false
                     }
 
                     ColumnLayout {
+                        // Keep the brand block constrained to the available sidebar width.
+                        // Without these width constraints, the long subtitle can force the
+                        // RowLayout beyond the sidebar and overlap the page content.
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: sidebarContent.width - (62 * assetBackend.fontScale) - 11
                         spacing: 3
 
                         Text {
-                            text: assetBackend.applicationName
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: "BUBTAms"
                             color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
                             font.pixelSize: 21 * assetBackend.fontScale
                             font.weight: Font.Bold
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
                         }
 
                         Text {
-                            text: assetBackend.translateText("CAMPUS OPERATIONS", assetBackend.language)
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: assetBackend.translateText("ASSET MANAGEMENT SYSTEM", assetBackend.language)
                             color: assetBackend.themeColor("#E0E8F5", assetBackend.theme)
-                            font.pixelSize: 10 * assetBackend.fontScale
-                            font.letterSpacing: 1.2
+                            font.pixelSize: 9 * assetBackend.fontScale
+                            font.letterSpacing: 0.55
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                         }
 
                         Text {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: assetBackend.adminName
                             color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                            font.pixelSize: 11 * assetBackend.fontScale
+                            font.pixelSize: 10.5 * assetBackend.fontScale
                             font.weight: Font.DemiBold
                             Layout.topMargin: 3
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 1
+                            elide: Text.ElideRight
                         }
                     }
                 }
@@ -348,27 +377,30 @@ Rectangle {
                             visible: navItem.selected
                         }
 
-                        Text {
+                        Image {
+                            id: navIcon
                             anchors.left: parent.left
                             anchors.leftMargin: 15
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 22
-                            horizontalAlignment: Text.AlignHCenter
-
-                            text: {
+                            width: 23 * assetBackend.fontScale
+                            height: 23 * assetBackend.fontScale
+                            source: {
+                                var iconName = "panels-top-left"
                                 switch (modelData) {
-                                    case "Overview": return "▦"
-                                    case "Asset Registry": return "◇"
-                                    case "Locations": return "⌖"
-                                    case "Maintenance": return "⚙"
-                                    case "Reports": return "▤"
-                                    case "Settings": return "⚙"
-                                    default: return "•"
+                                    case "Overview": iconName = "panels-top-left"; break
+                                    case "Asset Registry": iconName = "boxes"; break
+                                    case "Locations": iconName = "map-pinned"; break
+                                    case "Maintenance": iconName = "toolbox"; break
+                                    case "Settings": iconName = "settings-2"; break
                                 }
+                                return "assets/icons/" + iconName +
+                                       (navItem.selected ? "-active.svg" : "-inactive.svg")
                             }
-
-                            color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
-                            font.pixelSize: 19 * assetBackend.fontScale
+                            sourceSize.width: 48
+                            sourceSize.height: 48
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
                         }
 
                         Text {
@@ -1030,10 +1062,7 @@ Rectangle {
                                            ? (root.dashboardData.attentionAssets || [])
                                            : []
 
-                                    ScrollBar.vertical: ScrollBar {
-                                        active: true
-                                        policy: ScrollBar.AsNeeded
-                                    }
+                                    ScrollBar.vertical: NeonScrollBar { }
 
                                     delegate: Rectangle {
                                         required property var modelData
@@ -1157,7 +1186,7 @@ Rectangle {
                     Layout.preferredHeight: (22 * assetBackend.fontScale)
 
                     Text {
-                        text: assetBackend.applicationName + "  |  Campus Asset Management"
+                        text: assetBackend.applicationName + "  |  Asset Management System"
                         color: assetBackend.themeColor("#D0D9E8", assetBackend.theme)
                         font.pixelSize: 11 * assetBackend.fontScale
                     }
@@ -1227,4 +1256,260 @@ Rectangle {
 
         }
     }
+
+    } // workspace
+
+    // Welcome and administrator sign-in experience.
+    Item {
+        id: loginLayer
+        anchors.fill: parent
+        visible: !root.authenticated && !root.firstInstallation
+        clip: true
+
+        // Reuse the exact animated Aurora glass background from the main workspace.
+        AuroraBackground {
+            id: loginBackground
+            anchors.fill: parent
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#080D1B"
+            opacity: 0.16
+        }
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 48, 440)
+            spacing: 18
+
+            ColumnLayout {
+                id: welcomeHeader
+                Layout.fillWidth: true
+                spacing: 8
+                opacity: 1
+                property real slideOffset: 0
+                transform: Translate { y: welcomeHeader.slideOffset }
+                Behavior on slideOffset { NumberAnimation { duration: 850; easing.type: Easing.InOutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 500 } }
+
+                Image {
+                    id: welcomeUniversityCrest
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 94 * assetBackend.fontScale
+                    Layout.preferredHeight: 128 * assetBackend.fontScale
+                    source: "assets/images/bubt_crest.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                    asynchronous: false
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "BUBTAms"
+                    color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
+                    font.pixelSize: 32 * assetBackend.fontScale
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "ASSET MANAGEMENT SYSTEM"
+                    color: assetBackend.themeColor("#8DEAF4", assetBackend.theme)
+                    font.pixelSize: 10 * assetBackend.fontScale
+                    font.letterSpacing: 2.1
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Welcome to " + assetBackend.applicationName
+                    color: assetBackend.themeColor("#D7E7F2", assetBackend.theme)
+                    font.pixelSize: 16 * assetBackend.fontScale
+                    horizontalAlignment: Text.AlignHCenter
+                }
+            }
+
+            GlassPanel {
+                id: loginCard
+                Layout.fillWidth: true
+                Layout.preferredHeight: 390 * assetBackend.fontScale
+                radius: 22
+                backdropSource: loginBackground
+                glassTint: 0.13
+                blurAmount: 0.72
+                sheen: 0.96
+                showEdge: true
+                opacity: 0
+                property real slideOffset: 34
+                transform: Translate { y: loginCard.slideOffset }
+                Behavior on opacity { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
+                Behavior on slideOffset { NumberAnimation { duration: 750; easing.type: Easing.OutCubic } }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 26
+                    spacing: 12
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.firstTimeLogin ? "Create Administrator Login" : "Welcome Back"
+                        color: assetBackend.themeColor("#FFFFFF", assetBackend.theme)
+                        font.pixelSize: 22 * assetBackend.fontScale
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.firstTimeLogin ? "Set a password for your administrator account" : "Sign in to continue to your workspace"
+                        color: assetBackend.themeColor("#BBD1E0", assetBackend.theme)
+                        font.pixelSize: 12 * assetBackend.fontScale
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Text { text: "USERNAME"; color: assetBackend.themeColor("#CDE2ED", assetBackend.theme); font.pixelSize: 10 * assetBackend.fontScale; font.bold: true; font.letterSpacing: 1 }
+                    TextField {
+                        id: usernameField
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 48
+                        text: assetBackend.getAdminProfile().username || "admin"
+                        placeholderText: "Enter your username"
+                        color: assetBackend.themeColor("#F1F6FF", assetBackend.theme)
+                        placeholderTextColor: "#AABBD2"
+                        font.pixelSize: 13 * assetBackend.fontScale
+                        leftPadding: 14
+                        background: Rectangle { radius: 11; color: usernameField.activeFocus ? "#2AFFFFFF" : "#18FFFFFF"; border.width: 1; border.color: usernameField.activeFocus ? "#9ACFFFFF" : "#45FFFFFF" }
+                    }
+
+                    Text { text: "PASSWORD"; color: assetBackend.themeColor("#CDE2ED", assetBackend.theme); font.pixelSize: 10 * assetBackend.fontScale; font.bold: true; font.letterSpacing: 1 }
+                    TextField {
+                        id: passwordField
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 48
+                        placeholderText: root.firstTimeLogin ? "Create a password (at least 6 characters)" : "Enter your password"
+                        echoMode: TextInput.Password
+                        color: assetBackend.themeColor("#F1F6FF", assetBackend.theme)
+                        placeholderTextColor: "#AABBD2"
+                        font.pixelSize: 13 * assetBackend.fontScale
+                        leftPadding: 14
+                        onAccepted: loginButton.click()
+                        background: Rectangle { radius: 11; color: passwordField.activeFocus ? "#2AFFFFFF" : "#18FFFFFF"; border.width: 1; border.color: passwordField.activeFocus ? "#9ACFFFFF" : "#45FFFFFF" }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: root.loginMessage.length > 0
+                        text: root.loginMessage
+                        color: "#FFB5BE"
+                        font.pixelSize: 11 * assetBackend.fontScale
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Button {
+                        id: loginButton
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 49
+                        text: root.firstTimeLogin ? "CREATE LOGIN & CONTINUE" : "LOGIN"
+                        enabled: !root.loginBusy
+                        onClicked: {
+                            root.loginBusy = true
+                            var result = root.firstTimeLogin
+                                ? assetBackend.initializeAdminLogin(usernameField.text, passwordField.text)
+                                : assetBackend.authenticateAdmin(usernameField.text, passwordField.text)
+                            root.loginBusy = false
+                            if (result.success) {
+                                root.loginMessage = ""
+                                root.authenticated = true
+                                root.refreshDashboardData()
+                                var startup = assetBackend.getSettings().default_dashboard || "Overview"
+                                root.activeSection = startup === "Asset Registry" ? "Asset Registry" : "Overview"
+                            } else {
+                                if (result.setup_required)
+                                    root.firstTimeLogin = true
+                                root.loginMessage = result.message || "Unable to sign in."
+                            }
+                        }
+                        contentItem: Text {
+                            text: loginButton.text
+                            color: "#062238"
+                            font.pixelSize: 12 * assetBackend.fontScale
+                            font.bold: true
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            radius: 11
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: "#75EAF2" }
+                                GradientStop { position: 1; color: "#39BBD7" }
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "SECURE LOCAL ADMINISTRATOR ACCESS"
+                        color: assetBackend.themeColor("#86AFC4", assetBackend.theme)
+                        font.pixelSize: 9 * assetBackend.fontScale
+                        font.letterSpacing: 1.1
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+            }
+        }
+
+        Timer {
+            interval: 1650
+            running: loginLayer.visible
+            repeat: false
+            onTriggered: {
+                welcomeHeader.slideOffset = -24
+                welcomeHeader.opacity = 0.78
+                loginCard.opacity = 1
+                loginCard.slideOffset = 0
+            }
+        }
+    }
+
+    // First-installation welcome and setup are rendered inside this same
+    // QQuickView. Opacity crossfades prevent a second window or hard swap.
+    Item {
+        id: firstBootLayer
+        anchors.fill: parent
+        z: 1000
+        visible: root.bootVisible || opacity > 0.001
+        opacity: root.bootVisible ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 1050; easing.type: Easing.InOutCubic } }
+
+        BootScreen {
+            anchors.fill: parent
+            onFinished: {
+                root.bootVisible = false
+                root.setupVisible = true
+            }
+        }
+    }
+
+    Item {
+        id: firstSetupLayer
+        anchors.fill: parent
+        z: 999
+        visible: root.setupVisible || opacity > 0.001
+        opacity: root.setupVisible ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 1050; easing.type: Easing.InOutCubic } }
+
+        FirstRunSetup {
+            anchors.fill: parent
+            onSetupCompleted: {
+                root.setupVisible = false
+                root.firstInstallation = false
+                root.firstTimeLogin = false
+                root.loginMessage = ""
+                root.authenticated = true
+                root.refreshDashboardData()
+                var startup = assetBackend.getSettings().default_dashboard || "Overview"
+                root.activeSection = startup === "Asset Registry" ? "Asset Registry" : "Overview"
+            }
+        }
+    }
+
 }

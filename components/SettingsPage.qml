@@ -27,7 +27,7 @@ Item {
         var profile = backend.getAdminProfile()
         adminNameField.text = profile.admin_name || "Administrator"
         usernameField.text = profile.username || "admin"
-        applicationNameField.text = settingsData.application_name || "BubtOps"
+        applicationNameField.text = settingsData.application_name || "BUBTAMS"
         languageCombo.currentIndex = root.comboIndex(languageCombo, settingsData.language || "English")
         dateFormatCombo.currentIndex = root.comboIndex(dateFormatCombo, settingsData.date_format || "YYYY-MM-DD")
         dashboardCombo.currentIndex = root.comboIndex(dashboardCombo, settingsData.default_dashboard || "Overview")
@@ -77,7 +77,7 @@ Item {
             ColumnLayout {
                 spacing: 3
                 Text { text: assetBackend.translateText("Settings", assetBackend.language); color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 29 * assetBackend.fontScale; font.weight: Font.Bold }
-                Text { text: assetBackend.translateText("Manage your BubtOps application preferences.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 13 * assetBackend.fontScale }
+                Text { text: assetBackend.translateText("Manage your BUBTAMS application preferences.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 13 * assetBackend.fontScale }
             }
             Item { Layout.fillWidth: true }
             Text { text: feedback; color: assetBackend.themeColor("#A8E8D0", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale; elide: Text.ElideRight; Layout.maximumWidth: 300 }
@@ -164,7 +164,7 @@ Item {
                         Text { text: assetBackend.translateText("General Settings", assetBackend.language); color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 21 * assetBackend.fontScale; font.weight: Font.Bold }
                         Text { text: assetBackend.translateText("Basic application preferences.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
                         Text { text: assetBackend.translateText("Application Name", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
-                        TextField { id: applicationNameField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); placeholderText: assetBackend.translateText("Application name", assetBackend.language); background: Rectangle { radius: 9; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                        TextField { id: applicationNameField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); placeholderText: assetBackend.translateText("Application name", assetBackend.language); background: Rectangle { radius: 9; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                         Text { text: assetBackend.translateText("Language", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
                         ComboBox {
                             id: languageCombo
@@ -179,8 +179,8 @@ Item {
                             }
                             background: Rectangle {
                                 radius: 8
-                                color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                             }
                         }
                         Text { text: assetBackend.translateText("Date Format", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
@@ -197,8 +197,8 @@ Item {
                             }
                             background: Rectangle {
                                 radius: 8
-                                color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                             }
                         }
                         Text { text: assetBackend.translateText("Default Dashboard", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
@@ -215,8 +215,8 @@ Item {
                             }
                             background: Rectangle {
                                 radius: 8
-                                color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                             }
                         }
                         Item { Layout.fillHeight: true }
@@ -249,11 +249,11 @@ Item {
                         Text { text: assetBackend.translateText("Account Settings", assetBackend.language); color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 21 * assetBackend.fontScale; font.weight: Font.Bold }
                         Text { text: assetBackend.translateText("Update the administrator profile information.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
                         Text { text: assetBackend.translateText("Admin Name", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
-                        TextField { id: adminNameField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); background: Rectangle { radius: 9; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                        TextField { id: adminNameField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); background: Rectangle { radius: 9; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                         Text { text: assetBackend.translateText("Username", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
-                        TextField { id: usernameField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); background: Rectangle { radius: 9; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                        TextField { id: usernameField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); background: Rectangle { radius: 9; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                         Text { text: assetBackend.translateText("New Password (optional)", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
-                        TextField { id: newPasswordField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); echoMode: TextInput.Password; placeholderText: assetBackend.translateText("Leave blank to keep current value", assetBackend.language); background: Rectangle { radius: 9; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                        TextField { id: newPasswordField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); echoMode: TextInput.Password; placeholderText: assetBackend.translateText("Leave blank to keep current value", assetBackend.language); background: Rectangle { radius: 9; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                         Item { Layout.fillHeight: true }
                         GlassButton {
                             label: "Save Account"
@@ -282,7 +282,7 @@ Item {
                         Text { text: assetBackend.translateText("Records are created automatically when an asset is added, updated or deleted.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                         RowLayout {
                             Layout.fillWidth: true
-                            TextField { id: historySearch; Layout.fillWidth: true; placeholderText: assetBackend.translateText("Search asset code or name", assetBackend.language); color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); background: Rectangle { radius: 8; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                            TextField { id: historySearch; Layout.fillWidth: true; placeholderText: assetBackend.translateText("Search asset code or name", assetBackend.language); color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); background: Rectangle { radius: 8; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                             ComboBox {
                                 id: historyAction
                                 model: ["All", "Added", "Updated", "Deleted"]
@@ -295,8 +295,8 @@ Item {
                                 }
                                 background: Rectangle {
                                     radius: 8
-                                    color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                    border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                    color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                    border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                                 }
                                 Layout.preferredWidth: 115
                                 onActivated: root.refreshHistory()
@@ -306,6 +306,9 @@ Item {
                         ListView {
                             id: historyList
                             Layout.fillWidth: true
+                            // Reserve a slim gutter so the scrollbar sits outside the
+                            // record-list area instead of covering the history cards.
+                            Layout.rightMargin: 10
                             Layout.fillHeight: true
                             clip: true
                             spacing: 6
@@ -361,18 +364,15 @@ Item {
                                     }
                                 }
                             }
-                            ScrollBar.vertical: ScrollBar {
-                                policy: ScrollBar.AsNeeded
-                                interactive: true
-                                width: 10
-                                minimumSize: 0.10
-                                background: Rectangle { radius: 5; color: assetBackend.themeColor("#142A4058", assetBackend.theme) }
-                                contentItem: Rectangle {
-                                    radius: 5
-                                    color: parent.pressed ? assetBackend.themeColor("#8BD8FF", assetBackend.theme) : parent.hovered ? assetBackend.themeColor("#61B8EA", assetBackend.theme) : assetBackend.themeColor("#3989C9", assetBackend.theme)
-                                    border.width: 1
-                                    border.color: assetBackend.themeColor("#9ADFFFFF", assetBackend.theme)
-                                }
+                            ScrollBar.vertical: NeonScrollBar {
+                                // Place the scrollbar in the reserved gutter, outside
+                                // the list box, while keeping it inside the GlassPanel.
+                                parent: historyList.parent
+                                anchors.left: historyList.right
+                                anchors.leftMargin: 3
+                                anchors.top: historyList.top
+                                anchors.bottom: historyList.bottom
+                                z: 20
                             }
                         }
                         RowLayout {
@@ -416,8 +416,8 @@ Item {
                             }
                             background: Rectangle {
                                 radius: 8
-                                color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                             }
                         }
                         Text { text: assetBackend.translateText("Font Size", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
@@ -434,8 +434,8 @@ Item {
                             }
                             background: Rectangle {
                                 radius: 8
-                                color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                             }
                         }
                         Item { Layout.fillHeight: true }
@@ -498,7 +498,7 @@ Item {
                             Text { text: backend.databasePath; color: assetBackend.themeColor("#CFE2F5", assetBackend.theme); font.pixelSize: 10 * assetBackend.fontScale; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
                             RowLayout {
                                 Layout.fillWidth: true
-                                TextField { id: newDatabaseLocationField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); placeholderText: "D:/BubtOps/data/bubtops.db"; background: Rectangle { radius: 8; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                                TextField { id: newDatabaseLocationField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); placeholderText: "D:/BUBTAMS/data/bubtops.db"; background: Rectangle { radius: 8; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                                 GlassButton {
                                     label: "Set Database Location"
                                     Layout.preferredWidth: 185
@@ -511,7 +511,7 @@ Item {
                             }
                             Text { text: assetBackend.translateText("Connection Status:  ", assetBackend.language) + backend.databaseStatus; color: backend.databaseStatus === "Connected" ? "#8FE2C1" : "#FFB2B2"; font.pixelSize: 12 * assetBackend.fontScale; font.weight: Font.DemiBold }
                             Text { text: assetBackend.translateText("Backup / Restore file path (leave blank for automatic backup location)", assetBackend.language); color: assetBackend.themeColor("#F3F7FF", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                            TextField { id: databasePathField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); placeholderText: assetBackend.translateText("Example: D:/BubtOps/backups/my_backup.db", assetBackend.language); background: Rectangle { radius: 8; color: assetBackend.themeColor("#26364C", assetBackend.theme); border.color: assetBackend.themeColor("#6484A8", assetBackend.theme) } }
+                            TextField { id: databasePathField; Layout.fillWidth: true; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); placeholderText: assetBackend.translateText("Example: D:/BUBTAMS/backups/my_backup.db", assetBackend.language); background: Rectangle { radius: 8; color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme); border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme) } }
                             RowLayout {
                                 Layout.fillWidth: true
                                 GlassButton {
@@ -542,8 +542,8 @@ Item {
                                     }
                                     background: Rectangle {
                                         radius: 8
-                                        color: assetBackend.themeColor("#26364C", assetBackend.theme)
-                                        border.color: assetBackend.themeColor("#6484A8", assetBackend.theme)
+                                        color: assetBackend.themeColor("#18FFFFFF", assetBackend.theme)
+                                        border.color: assetBackend.themeColor("#65FFFFFF", assetBackend.theme)
                                     }
                                     Layout.preferredWidth: 145
                                     onActivated: root.refreshBackupHistory(currentIndex === 1)
@@ -579,19 +579,7 @@ Item {
                             }
                         }
 
-                        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                            interactive: true
-                            width: 10
-                            minimumSize: 0.08
-                            background: Rectangle { radius: 5; color: assetBackend.themeColor("#142A4058", assetBackend.theme) }
-                            contentItem: Rectangle {
-                                radius: 5
-                                color: parent.pressed ? assetBackend.themeColor("#8BD8FF", assetBackend.theme) : parent.hovered ? assetBackend.themeColor("#61B8EA", assetBackend.theme) : assetBackend.themeColor("#3989C9", assetBackend.theme)
-                                border.width: 1
-                                border.color: assetBackend.themeColor("#9ADFFFFF", assetBackend.theme)
-                            }
-                        }
+                        ScrollBar.vertical: NeonScrollBar { }
                     }
                 }
 
@@ -608,7 +596,7 @@ Item {
                         Text { text: assetBackend.translateText("Information about this software.", assetBackend.language); color: assetBackend.themeColor("#DCE7F5", assetBackend.theme); font.pixelSize: 12 * assetBackend.fontScale }
                         Rectangle { Layout.fillWidth: true; height: 1; color: assetBackend.themeColor("#45FFFFFF", assetBackend.theme) }
                         Text { text: assetBackend.applicationName; color: assetBackend.themeColor("#FFFFFF", assetBackend.theme); font.pixelSize: 26 * assetBackend.fontScale; font.weight: Font.Bold }
-                        Text { text: assetBackend.translateText("CAMPUS OPERATIONS", assetBackend.language); color: assetBackend.themeColor("#BBDDF5", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; font.letterSpacing: 2 }
+                        Text { text: assetBackend.translateText("ASSET MANAGEMENT SYSTEM", assetBackend.language); color: assetBackend.themeColor("#BBDDF5", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale; font.letterSpacing: 2 }
                         Repeater {
                             model: [
                                 ["Application Name", assetBackend.applicationName],
@@ -627,7 +615,7 @@ Item {
                             }
                         }
                         Item { Layout.fillHeight: true }
-                        Text { text: assetBackend.translateText("BubtOps • Campus Operations", assetBackend.language); color: assetBackend.themeColor("#B9CBE0", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale }
+                        Text { text: assetBackend.translateText("BUBTAMS • Asset Management System", assetBackend.language); color: assetBackend.themeColor("#B9CBE0", assetBackend.theme); font.pixelSize: 11 * assetBackend.fontScale }
                     }
                 }
             }

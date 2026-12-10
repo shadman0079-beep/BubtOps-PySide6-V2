@@ -1,0 +1,10 @@
+BUBTAMS OFFICIAL UNIVERSITY CREST UPDATE
+
+- Replaced the generic letter-B tile in the sidebar with the BUBT university crest supplied by the project owner.
+- Replaced the generic letter-B tile on the animated welcome/login screen with the same crest.
+- Kept the sidebar brand wordmark exactly as: BUBTAms
+- Kept the subtitle: ASSET MANAGEMENT SYSTEM
+- Kept the Administrator label, existing theme, modules, database, login flow, and scrollbar implementation.
+- Crest asset: assets/images/bubt_crest.png
+
+Note: The crest image was extracted from the screenshot supplied by the project owner. For best print-quality results, replace it with an official high-resolution transparent PNG/SVG from BUBT if one is available.

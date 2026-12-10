@@ -1,0 +1,15 @@
+BUBTAMS Welcome/Login Theme Match Update
+=========================================
+
+The welcome and login screen now reuses the same AuroraBackground.qml used by
+ the main workspace and the existing GlassPanel component for the login card.
+The original BUBTAMS midnight, cyan, violet and glass visual language is kept.
+
+- Welcome title/logo uses the application's configured name and theme palette.
+- The login panel uses the existing blurred glass material and edge treatment.
+- Username/password fields use translucent glass inputs with cyan focus borders.
+- Font sizing follows the application's saved font scale.
+- Existing welcome-to-login slide/fade animation and authentication logic remain.
+- Existing workspace modules, database and sidebar icon assets are retained.
+
+Run with: python main.py
